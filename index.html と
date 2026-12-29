@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Musubi / 結 — 星屑のガラガラ抽選</title>
+  <style>
+    :root {
+      --bg-top: #050918;
+      --bg-mid: #0c1736;
+      --bg-bot: #191338;
+      --gold: #e6c66a;
+      --gold-soft: rgba(230, 198, 106, 0.35);
+      --text: #f6f3ea;
+      --muted: #b7c0de;
+      --card: rgba(10, 18, 42, 0.78);
+      --ok: #22c55e;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", Georgia, serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 20% 15%, rgba(120, 145, 255, 0.22), transparent 40%),
+        radial-gradient(circle at 82% 28%, rgba(230, 198, 106, 0.16), transparent 42%),
+        linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 52%, var(--bg-bot) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 14px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        radial-gradient(1.5px 1.5px at 12% 18%, #fff 90%, transparent),
+        radial-gradient(1px 1px at 28% 72%, #fff 80%, transparent),
+        radial-gradient(2px 2px at 44% 12%, #fef3c7 90%, transparent),
+        radial-gradient(1.2px 1.2px at 66% 22%, #fff 85%, transparent),
+        radial-gradient(1px 1px at 78% 64%, #fff 80%, transparent),
+        radial-gradient(1.8px 1.8px at 90% 14%, #fef3c7 90%, transparent),
+        radial-gradient(1px 1px at 18% 88%, #fff 75%, transparent),
+        radial-gradient(1.4px 1.4px at 56% 84%, #fff 85%, transparent);
+      opacity: 0.85;
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: 430px;
+      background: var(--card);
+      border: 1px solid var(--gold-soft);
+      border-radius: 22px;
+      padding: 24px 18px 26px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+      backdrop-filter: blur(8px);
+      text-align: center;
+      position: relative;
+      z-index: 1;
+    }
+
+    .sub {
+      font-size: 12px;
+      letter-spacing: 0.2em;
+      color: var(--gold);
+      margin: 0 0 6px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 26px;
+      letter-spacing: 0.08em;
+      font-weight: 600;
+    }
+
+    .lead {
+      margin: 10px 0 18px;
+      font-size: 13px;
+      line-height: 1.7;
+      color: var(--muted);
+    }
+
+    .stage {
+      margin: 8px auto 18px;
+      padding: 18px 12px;
+      border-radius: 18px;
+      background: radial-gradient(circle at 50% 35%, rgba(230, 198, 106, 0.14), rgba(5, 9, 24, 0.55));
+      border: 1px solid rgba(230, 198, 106, 0.22);
+    }
+
+    .wheel {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s ease;
+    }
+
+    .spin {
+      animation: spinWheel 0.55s linear infinite;
+    }
+
+    @keyframes spinWheel {
+      0%   { transform: rotate(0deg) scale(1.03); }
+      50%  { transform: rotate(180deg) scale(1.07); }
+      100% { transform: rotate(360deg) scale(1.03); }
+    }
+
+    .status {
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--gold);
+      min-height: 20px;
+    }
+
+    button.main-btn {
+      width: 100%;
+      border: 0;
+      border-radius: 999px;
+      padding: 14px 18px;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      color: #1b1303;
+      background: linear-gradient(135deg, #f8e39c 0%, #d4af37 55%, #a87f1c 100%);
+      box-shadow: 0 8px 24px rgba(212, 175, 55, 0.35);
+    }
+
+    button.main-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .result {
+      display: none;
+      margin-top: 18px;
+      padding: 16px 14px;
+      border-radius: 16px;
+      background: rgba(6, 12, 30, 0.85);
+      border: 1px solid var(--gold);
+    }
+
+    .result.show { display: block; }
+
+    .badge {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .prize-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: #fff3c4;
+      margin: 0 0 10px;
+      line-height: 1.5;
+    }
+
+    .code-box {
+      margin: 10px auto 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1.5px dashed var(--gold);
+      background: rgba(230, 198, 106, 0.09);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 22px;
+      letter-spacing: 0.16em;
+      color: #fff;
+    }
+
+    .copy-btn {
+      width: 100%;
+      border: 0;
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #07150c;
+      background: var(--ok);
+      cursor: pointer;
+    }
+
+    .note {
+      margin-top: 14px;
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <p class="sub">― あなただけの鑑定室 ―</p>
+    <h1>Musubi / 結</h1>
+    <p class="lead">夜空のガラガラを回して、今日の縁を受け取りましょう。<br>おひとりさま1日1回までお楽しみいただけます。</p>
+
+    <div class="stage">
+      <div id="wheel" class="wheel" aria-label="ガラガラ抽選機">
+        <svg viewBox="0 0 140 140" width="118" height="118" role="img">
+          <defs>
+            <radialGradient id="goldGrad" cx="35%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#fff4bf" />
+              <stop offset="50%" stop-color="#d4af37" />
+              <stop offset="100%" stop-color="#7c5808" />
+            </radialGradient>
+            <linearGradient id="standGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#f5d77f" />
+              <stop offset="100%" stop-color="#6e4f0a" />
+            </linearGradient>
+          </defs>
+          <path d="M42 124 L56 84 L84 84 L98 124 Z" fill="url(#standGrad)" />
+          <rect x="28" y="121" width="84" height="9" rx="4.5" fill="#d4af37" />
+          <circle cx="70" cy="64" r="38" fill="#09132b" stroke="url(#goldGrad)" stroke-width="6" />
+          <path d="M36 52 Q70 36 104 52" fill="none" stroke="#f5d77f" stroke-width="2.2" opacity="0.8" />
+          <path d="M36 76 Q70 92 104 76" fill="none" stroke="#f5d77f" stroke-width="2.2" opacity="0.8" />
+          <line x1="70" y1="26" x2="70" y2="102" stroke="#d4af37" stroke-width="1.8" opacity="0.55" />
+          <circle cx="111" cy="64" r="6" fill="#f5d77f" />
+          <path d="M111 64 L127 46" stroke="#f5d77f" stroke-width="5" stroke-linecap="round" />
+          <circle cx="127" cy="46" r="6" fill="#fff4bf" />
+          <path d="M74 49 A16 16 0 1 0 74 79 A12 12 0 1 1 74 49 Z" fill="#fef08a" />
+        </svg>
+      </div>
+      <div id="status" class="status">ボタンを押して抽選スタート</div>
+    </div>
+
+    <button id="drawBtn" class="main-btn" type="button">ガラガラを回す</button>
+
+    <section id="result" class="result" aria-live="polite">
+      <div id="badge" class="badge"></div>
+      <p id="prizeTitle" class="prize-title"></p>
+      <div id="codeArea" style="display:none;">
+        <div class="lead" style="margin:0 0 6px;">番号をコピーして公式LINEへ送ってください</div>
+        <div id="codeBox" class="code-box"></div>
+        <button id="copyBtn" class="copy-btn" type="button">番号をコピーする</button>
+      </div>
+    </section>
+
+    <p class="note">※ブラウザの保存機能で1日1回制限を行っています。端末やシークレットモードを変えると再表示される場合があります。</p>
+  </main>
+
+  <script>
+    const PRIZES = [
+      { rank: "1等", name: "【鑑定商品】半額クーポン", rate: 0.05, keyword: "0833122" },
+      { rank: "2等", name: "【特急納品】無料チケット", rate: 0.05, keyword: "3801223" },
+      { rank: "3等", name: "【鑑定商品】￥1,000円OFFクーポン", rate: 0.10, keyword: "2123803" },
+      { rank: "4等", name: "質問追加チケット1枚", rate: 0.10, keyword: "1382023" },
+      { rank: "5等", name: "星から今日のアドバイス", rate: 20.0, keyword: "8012332" },
+      { rank: "ハズレ", name: "また明日、夜空でお待ちしています", rate: 79.7, keyword: "" }
+    ];
+
+    const wheel = document.getElementById("wheel");
+    const statusEl = document.getElementById("status");
+    const drawBtn = document.getElementById("drawBtn");
+    const resultEl = document.getElementById("result");
+    const badgeEl = document.getElementById("badge");
+    const prizeTitleEl = document.getElementById("prizeTitle");
+    const codeAreaEl = document.getElementById("codeArea");
+    const codeBoxEl = document.getElementById("codeBox");
+    const copyBtn = document.getElementById("copyBtn");
+
+    function todayKey() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      return `musubi_lottery_${y}-${m}-${d}`;
+    }
+
+    function pickPrize() {
+      const r = Math.random() * 100;
+      let acc = 0;
+      for (const p of PRIZES) {
+        acc += p.rate;
+        if (r < acc) return p;
+      }
+      return PRIZES[PRIZES.length - 1];
+    }
+
+    function showResult(prize, isSaved) {
+      resultEl.classList.add("show");
+      badgeEl.textContent = isSaved ? "※本日の鑑定結果です" : "＼ 抽選結果 ／";
+      prizeTitleEl.textContent = prize.keyword ? `${prize.rank}：${prize.name}` : `ハズレ：${prize.name}`;
+
+      if (prize.keyword) {
+        codeAreaEl.style.display = "block";
+        codeBoxEl.textContent = prize.keyword;
+        copyBtn.textContent = "番号をコピーする";
+      } else {
+        codeAreaEl.style.display = "none";
+      }
+
+      drawBtn.disabled = true;
+      drawBtn.textContent = "本日は抽選済みです";
+      statusEl.textContent = "また明日お楽しみください";
+    }
+
+    const saved = localStorage.getItem(todayKey());
+    if (saved) {
+      try {
+        showResult(JSON.parse(saved), true);
+      } catch (_) {}
+    }
+
+    drawBtn.addEventListener("click", () => {
+      if (drawBtn.disabled) return;
+      drawBtn.disabled = true;
+      statusEl.textContent = "星をかき混ぜています…";
+      wheel.classList.add("spin");
+
+      setTimeout(() => {
+        wheel.classList.remove("spin");
+        const picked = pickPrize();
+        localStorage.setItem(todayKey(), JSON.stringify(picked));
+        showResult(picked, false);
+      }, 1400);
+    });
+
+    copyBtn.addEventListener("click", async () => {
+      const text = codeBoxEl.textContent.trim();
+      try {
+        await navigator.clipboard.writeText(text);
+        copyBtn.textContent = "コピーしました！";
+      } catch (_) {
+        copyBtn.textContent = "長押しでコピーしてください";
+      }
+    });
+  </script>
+</body>
+</html>
